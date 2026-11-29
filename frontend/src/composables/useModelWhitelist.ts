@@ -240,6 +240,7 @@ const yiModels = [
 // Moonshot/Kimi
 const moonshotModels = [
   'kimi-k2.6', 'kimi-k2.5', 'kimi-for-coding',
+  'k3.1-pro', 'k3.1-pro-highspeed',
   'moonshot-v1-8k', 'moonshot-v1-32k', 'moonshot-v1-128k',
   'moonshot-v1-8k-vision-preview', 'moonshot-v1-32k-vision-preview', 'moonshot-v1-128k-vision-preview',
   // 上游本轮补充（kimi-for-coding 两边都有，去重）
