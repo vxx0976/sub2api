@@ -210,13 +210,35 @@ func matchGroupModelPricing(group *Group, model string) *ChannelModelPricing {
 				cp := entry.Clone()
 				return &cp
 			}
-			if strings.HasSuffix(normalized, "*") && strings.HasPrefix(model, strings.TrimSuffix(normalized, "*")) && wildcard == nil {
+			if strings.Contains(normalized, "*") && matchGroupPricingPattern(normalized, model) && wildcard == nil {
 				cp := entry.Clone()
 				wildcard = &cp
 			}
 		}
 	}
 	return wildcard
+}
+
+// matchGroupPricingPattern only treats '*' as a wildcard. Supporting stars inside
+// a pattern lets a family price such as gpt-*-luna* survive version changes.
+// Other punctuation remains literal; exact entries still win in the caller.
+func matchGroupPricingPattern(pattern, model string) bool {
+	parts := strings.Split(pattern, "*")
+	if len(parts) == 1 {
+		return pattern == model
+	}
+	if !strings.HasPrefix(model, parts[0]) {
+		return false
+	}
+	remaining := strings.TrimPrefix(model, parts[0])
+	for _, part := range parts[1 : len(parts)-1] {
+		index := strings.Index(remaining, part)
+		if index < 0 {
+			return false
+		}
+		remaining = remaining[index+len(part):]
+	}
+	return strings.HasSuffix(remaining, parts[len(parts)-1])
 }
 
 // resolveBasePricing 从 LiteLLM 或 Fallback 获取基础定价
