@@ -80,14 +80,12 @@ func anthropicStreamPreambleKind(data string, usagePatch *sseUsagePatch) string 
 	}
 }
 
-// relayQueueRejectCooldown 中转排队后流内明确报"并发超限"时的冷却。
-// 中转并发打满通常会持续一段时间，每次选回来都要先空等 30~120s 的 ping 才报错，
-// 宁可让主号闲置一段时间，也不让用户反复空等。
-const relayQueueRejectCooldown = 30 * time.Minute
+// relayQueueRejectCooldown 中转排队后流内明确报"并发超限"时的短冷却。
+// 既避开瞬时并发峰值、减少用户空等 ping 再换号，又不至于把主力中转锁太久。
+const relayQueueRejectCooldown = 2 * time.Minute
 
 // relayRateLimitRejectCooldown 其他流内 rate_limit_error（中转按 key/模型的 RPM、
-// 级联中转透传的上游 429 等）的短冷却：这类限流往往只针对单个模型、几十秒内恢复，
-// 不能按并发超限冷却 30 分钟。
+// 级联中转透传的上游 429 等）的短冷却：这类限流往往只针对单个模型、几十秒内恢复。
 const relayRateLimitRejectCooldown = 90 * time.Second
 
 // relayQueueRejectStreamCooldown 返回首个语义事件之前的流内错误应冷却的时长，0 表示不冷却。
