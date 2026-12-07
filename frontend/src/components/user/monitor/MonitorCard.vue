@@ -91,7 +91,7 @@ import MonitorAvailabilityRow from './MonitorAvailabilityRow.vue'
 import MonitorTimeline from './MonitorTimeline.vue'
 import MonitorQuotaView from '@/components/common/MonitorQuotaView.vue'
 
-// 图标配色与 utils/platformColors.ts 的平台色对齐（新 4 家）。
+// 图标配色与 utils/platformColors.ts 的平台色对齐（新 4 家 + ollama_cloud）。
 const PROVIDER_TINT: Record<string, string> = {
   openai: 'text-emerald-600 dark:text-emerald-300',
   anthropic: 'text-orange-600 dark:text-orange-300',
@@ -104,6 +104,7 @@ const PROVIDER_TINT: Record<string, string> = {
   minimax: 'text-fuchsia-600 dark:text-fuchsia-300',
   // 上游给的是 amber（与 anthropic 撞色），fork 统一用 lime，见 utils/platformColors.ts 顶部注释。
   opencode_go: 'text-lime-600 dark:text-lime-300',
+  ollama_cloud: 'text-stone-600 dark:text-stone-300',
 }
 
 const props = defineProps<{

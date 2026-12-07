@@ -164,6 +164,7 @@ const labelClass = computed(() => {
     typesafe: 'bg-sky-200/60 text-sky-800 dark:bg-sky-800/40 dark:text-sky-300',
     command_code: 'bg-neutral-200/70 text-neutral-800 dark:bg-neutral-700/60 dark:text-neutral-200',
     cline: 'bg-violet-200/60 text-violet-800 dark:bg-violet-800/40 dark:text-violet-300',
+    ollama_cloud: 'bg-stone-200/70 text-stone-800 dark:bg-stone-700/60 dark:text-stone-200',
     grok: 'bg-zinc-300/70 text-zinc-800 dark:bg-zinc-700/60 dark:text-zinc-200',
     composite: 'bg-cyan-200/70 text-cyan-900 dark:bg-cyan-900/50 dark:text-cyan-300',
   }
@@ -190,6 +191,7 @@ const BADGE_COLORS: Record<GroupPlatform, { sub: string; std: string }> = {
   typesafe:    { sub: 'bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-400',            std: 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300' },
   command_code: { sub: 'bg-neutral-200 text-neutral-800 dark:bg-neutral-700 dark:text-neutral-100', std: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200' },
   cline:       { sub: 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400',     std: 'bg-violet-50 text-violet-700 dark:bg-violet-900/20 dark:text-violet-400' },
+  ollama_cloud: { sub: 'bg-stone-200 text-stone-800 dark:bg-stone-700 dark:text-stone-100',           std: 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-200' },
   grok:        { sub: 'bg-zinc-200 text-zinc-800 dark:bg-zinc-700 dark:text-zinc-100',              std: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200' },
   composite:   { sub: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-300',          std: 'bg-cyan-50 text-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-300' },
 }

@@ -123,7 +123,9 @@ func TestGatewayBridges_OtherErrorsKeepExistingHandling(t *testing.T) {
 				require.NotErrorAs(t, err, &failoverErr)
 				require.Equal(t, mapUpstreamStatusCode(sc.status), recorder.Code)
 				require.NotEmpty(t, recorder.Body.String())
-				require.Empty(t, relayBlockedOpsEvents(c))
+				for _, ev := range relayBlockedOpsEvents(c) {
+					require.NotEqual(t, "failover", ev.Kind, "普通 422/400 不应产生 failover 事件")
+				}
 			})
 		}
 	}

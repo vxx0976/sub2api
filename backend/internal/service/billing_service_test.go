@@ -869,8 +869,15 @@ func TestGetFallbackPricing_FamilyMatching(t *testing.T) {
 		// 未知 MiniMax 型号一律按最贵档 m3 兜底，绝不落 nil（nil = 该请求零成本落账）。
 		// 选最贵不选最便宜的理由见 getFallbackPricing 里的注释（kimi-k3 少收 ¥503 事故）。
 		{
-			name:              "unknown minimax model falls back to m3",
+			name:              "minimax m4",
 			model:             "minimax-m4",
+			expectedInput:     0.80e-6,
+			expectedOutput:    floatPtr(3.10e-6),
+			expectedCacheRead: floatPtr(0.05e-6),
+		},
+		{
+			name:              "unknown minimax model falls back to m3",
+			model:             "minimax-m9",
 			expectedInput:     0.60e-6,
 			expectedOutput:    floatPtr(2.40e-6),
 			expectedCacheRead: floatPtr(0.12e-6),

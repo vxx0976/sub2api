@@ -55,7 +55,7 @@ func TestOpenAIRelayBareErrorMidStreamStillReadsResponseFailed(t *testing.T) {
 	events, _ := raw.([]*OpsUpstreamErrorEvent)
 	streamFailed := 0
 	for _, ev := range events {
-		if ev.Kind == "stream_failed" {
+		if ev.Kind == "stream_failed" || ev.Kind == openAIStreamFailedAfterOutputKind {
 			streamFailed++
 		}
 	}

@@ -1655,6 +1655,11 @@ export default {
     ccsClientSelect: {
       title: 'Выберите клиент',
       description: 'Выберите тип клиента для импорта в CC-Switch:',
+      transportTitle: 'Выберите транспорт Codex',
+      codexHttp: 'Codex CLI (HTTP)',
+      codexHttpDesc: 'Использовать HTTP-потоковую передачу',
+      codexWebSocket: 'Codex CLI (WebSocket)',
+      codexWebSocketDesc: 'Требуется поддержка WebSocket на шлюзе и любом обратном прокси',
       claudeCode: 'Claude Code',
       claudeCodeDesc: 'Импортировать как конфигурацию Claude Code',
       geminiCli: 'Gemini CLI',
@@ -2063,7 +2068,8 @@ export default {
       zhipu: 'Zhipu GLM',
       deepseek: 'DeepSeek',
       minimax: 'MiniMax',
-      opencode_go: 'OpenCode'
+      opencode_go: 'OpenCode',
+      ollama_cloud: 'Ollama Cloud'
     },
     extraModelsHeader: 'Доп. модели',
     extraModelsEmpty: 'Нет доп. моделей',
@@ -3368,7 +3374,7 @@ export default {
       today: 'Сегодня',
       total: 'Всего',
       sortBy: 'Сортировка',
-      sortCurrentPageOnly: 'Сортирует только текущую страницу',
+      sortAllMatchingUsers: 'Сортирует всех подходящих пользователей',
       noSubscription: 'Нет подписки',
       publicGroupCount: '+{count} публичных',
       exclusiveLabel: 'эксклюзивная',
@@ -3773,6 +3779,7 @@ export default {
         composite: 'Composite',
         opencode_go: 'OpenCode',
         typesafe: 'TypeSafe / Jev',
+        ollama_cloud: 'Ollama Cloud',
         command_code: 'Command Code',
         cline: 'Cline'
       },
@@ -3974,6 +3981,7 @@ export default {
         matchType: 'Совпадение',
         endpoint: 'Эндпоинт',
         targetPlatform: 'Целевая платформа',
+        candidatePlatforms: 'Платформы-кандидаты',
         upstreamModel: 'Модель апстрима',
         upstreamModelHint: 'Оставьте пустым, чтобы передавать исходную запрошенную модель: при совпадении по префиксу каждая подошедшая модель пересылается как есть (например, deepseek-v4-flash и deepseek-v4-pro пересылаются каждая под своим именем); если указать значение, все подошедшие запросы будут пересылаться на эту фиксированную модель.',
         notes: 'Примечания',
@@ -4006,6 +4014,8 @@ export default {
         },
         sources: {
           route: 'Маршрут',
+          accountModel: 'Маппинг аккаунта',
+          accountPool: 'Пул аккаунтов',
           detector: 'Встроенное определение'
         }
       },
@@ -5381,6 +5391,16 @@ export default {
       usageWindowsHint: '«5h / 7d» — это официальные скользящие окна использования аккаунта апстрима (например, OpenAI ChatGPT, Claude). Они устанавливаются самим апстрим-провайдером для аккаунта, не настраиваются в sub2api и не зависят от моделей, которые вы сопоставляете. После завершения окна использование сбрасывается автоматически, и снять этот лимит со стороны sub2api нельзя.',
       ollamaCloud: {
         title: 'Использование Ollama Cloud',
+        accountMode: {
+          title: 'Режим аккаунта',
+          legacy: 'Legacy (скользящее окно)',
+          legacyDesc: 'Учёт и мониторинг по официальным скользящим окнам 5h / 7d',
+          credits: 'Credits (месячный пул)',
+          creditsDesc: 'Учёт и мониторинг по месячному пулу кредитов в USD',
+          monthlyCreditUsd: 'Месячный кредит (USD)',
+          monthlyCreditUsdPlaceholder: 'например, 60',
+          monthlyCreditUsdInvalid: 'Месячный кредит должен быть положительным числом'
+        },
         sessionSecurityHint: 'Сессия браузера хранится в зашифрованном виде и отправляется только на фиксированный официальный URL страницы настроек.',
         configured: 'Настроено',
         notConfigured: 'Не настроено',
@@ -5400,6 +5420,7 @@ export default {
         sevenDay: '7 дней',
         sevenDayShort: '7d',
         balance: 'Баланс',
+        monthlyPoolShort: 'Пул',
         models: 'Модели',
         status: 'Статус',
         updatedAt: 'Обновлено',
@@ -5407,6 +5428,11 @@ export default {
         unauthorized: 'Сессия истекла',
         failed: 'Ошибка обновления',
         windowWithReset: 'Использовано {percent}, сброс {reset}',
+        eligibleReason: {
+          platform_not_eligible: 'Платформа не входит в белый список использования Ollama Cloud',
+          wrong_account_type: 'Запросы использования поддерживаются только для аккаунтов с API-ключом',
+          unsupported_base_url: 'base_url не является официальным хостом ollama.com; данные об использовании недоступны'
+        },
         loadFailed: 'Не удалось загрузить настройки использования Ollama Cloud',
         sessionSaved: 'Сессия браузера Ollama сохранена',
         sessionSaveFailed: 'Не удалось сохранить сессию браузера Ollama',
@@ -5549,6 +5575,7 @@ export default {
         minimax: 'MiniMax',
         opencode_go: 'OpenCode',
         typesafe: 'TypeSafe / Jev',
+        ollama_cloud: 'Ollama Cloud',
         command_code: 'Command Code',
         cline: 'Cline'
       },
@@ -5772,6 +5799,8 @@ export default {
       copyLink: 'Скопировать ссылку',
       linkCopied: 'Ссылка скопирована',
       needsReauth: 'Требуется повторная авторизация',
+      accessTokenExpired: 'Токен доступа истёк',
+      usageAuthenticationFailed: 'Ошибка аутентификации квоты',
       rateLimited: 'Ограничение запросов',
       usageError: 'Ошибка получения',
       form: {
@@ -6020,6 +6049,8 @@ export default {
         codexCLIOnlyDesc: 'Применяется только к OpenAI OAuth. Если включено, доступ разрешён только семействам официальных клиентов Codex; если отключено, шлюз полностью обходит это ограничение и сохраняет прежнее поведение.',
         codexCLIOnlyAllowClaudeCode: 'Дополнительно разрешить плагин Codex для Claude Code',
         codexCLIOnlyAllowClaudeCodeDesc: 'Действует только при включённом переключателе выше. Дополнительно разрешает запросы от плагина Codex для Claude Code (точное совпадение originator=Claude Code), не ослабляя блокировку других неофициальных клиентов.',
+        codexRequestCompression: 'Сжатие запросов Codex (zstd)',
+        codexRequestCompressionDesc: 'Сжимает тела HTTP-запросов, отправляемых на эндпоинт ChatGPT Codex Responses, с помощью zstd — так же, как официальный клиент Codex при входе через ChatGPT. Существенно снижает исходящий трафик для длинных диалогов. Трафик WebSocket и /compact не затрагиваются.',
         codexFingerprintMode: 'Сведение отпечатка Codex',
         codexFingerprintModeDesc: 'Когда несколько пользователей работают через один OAuth-аккаунт, идентификаторы устройства и сессии сводятся к постоянным значениям уровня аккаунта — это уменьшает число устройств и сессий, видимых вышестоящему сервису. По умолчанию отключено (идентификаторы клиента передаются без изменений), включайте явно при необходимости. У части аккаунтов после включения сведения наблюдалось сокращение квоты, поэтому выбирайте вариант по результатам собственных измерений.',
         codexFingerprintOff: 'Отключено (сквозная передача, по умолчанию)',
@@ -7038,7 +7069,7 @@ export default {
       urlCopied: 'URL прокси скопирован',
       allProtocols: 'Все протоколы',
       allStatus: 'Все статусы',
-      searchProxies: 'Поиск прокси...',
+      searchProxies: 'Поиск по имени или IP прокси...',
       selectorAccountCount: '{count} аккаунт | {count} аккаунтов',
       selectorAccountCountTitle: 'Аккаунты, использующие этот прокси',
       name: 'Имя',

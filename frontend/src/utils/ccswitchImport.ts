@@ -10,7 +10,11 @@ export const ZHIPU_CC_SWITCH_CODEX_MODEL = 'glm-4.6'
 export const MINIMAX_CC_SWITCH_CODEX_MODEL = 'MiniMax-M2.7'
 export const GROK_CC_SWITCH_MODEL = 'grok-4.5'
 
-export type CcSwitchClientType = 'claude' | 'gemini' | 'codex'
+export type CcSwitchClientType = 'claude' | 'gemini' | 'codex' | 'codex-http' | 'codex-websocket'
+
+function isCodexClientType(clientType: CcSwitchClientType): boolean {
+  return clientType === 'codex' || clientType === 'codex-http' || clientType === 'codex-websocket'
+}
 
 export interface CcSwitchImportConfig {
   app: string
@@ -73,29 +77,29 @@ export function resolveCcSwitchImportConfig(
         endpoint: `${baseUrl.replace(/\/+$/, '')}/antigravity`
       }
     case 'openai':
-      if (clientType === 'codex') {
+      if (isCodexClientType(clientType)) {
         // CC Switch's Codex provider appends the OpenAI-compatible path itself.
         // Passing /v1 here can make the client request /v1/v1/.... (upstream 14483c925)
         return { app: 'codex', endpoint: withoutTrailingSlashes(baseUrl), model: OPENAI_CC_SWITCH_CODEX_MODEL }
       }
       return { app: 'claude', endpoint: baseUrl }
     case 'deepseek':
-      if (clientType === 'codex') {
+      if (isCodexClientType(clientType)) {
         return { app: 'codex', endpoint: baseUrl, model: DEEPSEEK_CC_SWITCH_CODEX_MODEL }
       }
       return { app: 'claude', endpoint: baseUrl }
     case 'kimi':
-      if (clientType === 'codex') {
+      if (isCodexClientType(clientType)) {
         return { app: 'codex', endpoint: baseUrl, model: KIMI_CC_SWITCH_CODEX_MODEL }
       }
       return { app: 'claude', endpoint: baseUrl }
     case 'zhipu':
-      if (clientType === 'codex') {
+      if (isCodexClientType(clientType)) {
         return { app: 'codex', endpoint: baseUrl, model: ZHIPU_CC_SWITCH_CODEX_MODEL }
       }
       return { app: 'claude', endpoint: baseUrl }
     case 'minimax':
-      if (clientType === 'codex') {
+      if (isCodexClientType(clientType)) {
         return { app: 'codex', endpoint: baseUrl, model: MINIMAX_CC_SWITCH_CODEX_MODEL }
       }
       return { app: 'claude', endpoint: baseUrl }
@@ -140,6 +144,9 @@ export function buildCcSwitchImportDeeplink(input: CcSwitchImportDeeplinkInput):
   if (config.app === 'codex') {
     // CC Switch's embedded-config import preserves provider auth and headers.
     // It deliberately leaves global [features] settings to the user.
+    const transport = input.clientType === 'codex-http' || input.clientType === 'codex-websocket'
+      ? `supports_websockets = ${input.clientType === 'codex-websocket'}\n`
+      : ''
     const codexConfig = `model_provider = "sub2api"
 model = ${JSON.stringify(config.model)}
 web_search = "live"
@@ -148,7 +155,7 @@ web_search = "live"
 name = "Sub2API"
 base_url = ${JSON.stringify(config.endpoint)}
 wire_api = "responses"
-${buildCodexApiKeyAuthConfig(input.apiKey)}
+${transport}${buildCodexApiKeyAuthConfig(input.apiKey)}
 `
     const payload = JSON.stringify({ config: codexConfig })
     const bytes = new TextEncoder().encode(payload)

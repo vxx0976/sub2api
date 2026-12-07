@@ -29,6 +29,7 @@ var monitorProviders = map[string]struct{}{
 	MonitorProviderDeepseek:    {},
 	MonitorProviderMiniMax:     {},
 	MonitorProviderOpenCodeGo:  {},
+	MonitorProviderOllamaCloud: {},
 }
 
 // probeCapableProviders 支持探活（probe / quota_probe）的 provider。
@@ -45,6 +46,8 @@ var probeCapableProviders = map[string]struct{}{
 	MonitorProviderDeepseek:   {},
 	MonitorProviderMiniMax:    {},
 	MonitorProviderOpenCodeGo: {},
+	// ollama_cloud 官方提供 OpenAI 兼容 /v1/chat/completions，可真实探活。
+	MonitorProviderOllamaCloud: {},
 }
 
 // validateProvider 校验 provider 字符串。
@@ -233,6 +236,11 @@ func monitorAccountQuotaCapability(account *Account) error {
 			return nil
 		}
 		return ErrChannelMonitorAccountNotSupportable
+	case PlatformOllamaCloud:
+		if ollamaCloudUsageEligibilityReason(account) != "" {
+			return ErrChannelMonitorAccountNotSupportable
+		}
+		return nil
 	case PlatformKimi, PlatformZhipu, PlatformDeepseek, PlatformMiniMax:
 		if account.IsCodingPlan() {
 			if p := account.GetCodingPlanProvider(); p != PlatformKimi && p != PlatformZhipu && p != PlatformMiniMax {

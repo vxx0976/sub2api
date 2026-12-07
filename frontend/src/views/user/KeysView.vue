@@ -1080,40 +1080,31 @@
       @close="closeUseKeyModal"
     />
 
-    <!-- CCS Client Selection Dialog for Antigravity -->
+    <!-- CC Switch import options -->
     <BaseDialog
       :show="showCcsClientSelect"
-      :title="t('keys.ccsClientSelect.title')"
+      :title="t(selectingCodexTransport ? 'keys.ccsClientSelect.transportTitle' : 'keys.ccsClientSelect.title')"
       width="narrow"
       @close="closeCcsClientSelect"
     >
       <div class="space-y-4">
-        <p class="text-sm text-gray-600 dark:text-gray-400">
+        <p v-if="!selectingCodexTransport" class="text-sm text-gray-600 dark:text-gray-400">
           {{ t('keys.ccsClientSelect.description') }}
         </p>
         <div class="grid grid-cols-2 gap-3">
           <button
-            @click="handleCcsClientSelect('claude')"
+            v-for="option in ccsClientOptions"
+            :key="option.clientType"
+            type="button"
+            @click="handleCcsClientSelect(option.clientType)"
             class="flex flex-col items-center gap-2 p-4 rounded-xl border-2 border-gray-200 dark:border-dark-600 hover:border-primary-500 dark:hover:border-primary-500 hover:bg-primary-50 dark:hover:bg-primary-900/20 transition-all"
           >
-            <Icon name="terminal" size="xl" class="text-gray-600 dark:text-gray-400" />
+            <Icon :name="option.icon" size="xl" class="text-gray-600 dark:text-gray-400" />
             <span class="font-medium text-gray-900 dark:text-white">{{
-              t('keys.ccsClientSelect.claudeCode')
+              t(`keys.ccsClientSelect.${option.label}`)
             }}</span>
             <span class="text-xs text-gray-500 dark:text-gray-400">{{
-              t('keys.ccsClientSelect.claudeCodeDesc')
-            }}</span>
-          </button>
-          <button
-            @click="handleCcsClientSelect('gemini')"
-            class="flex flex-col items-center gap-2 p-4 rounded-xl border-2 border-gray-200 dark:border-dark-600 hover:border-primary-500 dark:hover:border-primary-500 hover:bg-primary-50 dark:hover:bg-primary-900/20 transition-all"
-          >
-            <Icon name="sparkles" size="xl" class="text-gray-600 dark:text-gray-400" />
-            <span class="font-medium text-gray-900 dark:text-white">{{
-              t('keys.ccsClientSelect.geminiCli')
-            }}</span>
-            <span class="text-xs text-gray-500 dark:text-gray-400">{{
-              t('keys.ccsClientSelect.geminiCliDesc')
+              t(`keys.ccsClientSelect.${option.label}Desc`)
             }}</span>
           </button>
         </div>
@@ -1469,6 +1460,16 @@ const groupButtonRefs = ref<Map<number, HTMLElement>>(new Map())
 const pendingCcsRow = ref<ApiKey | null>(null)
 const showCcsClientSelect = ref(false)
 const showCcsProtocolSelect = ref(false)
+const selectingCodexTransport = computed(() => pendingCcsRow.value?.group?.platform === 'openai')
+const ccsClientOptions = computed(() => selectingCodexTransport.value
+  ? [
+      { clientType: 'codex-http', icon: 'terminal', label: 'codexHttp' },
+      { clientType: 'codex-websocket', icon: 'terminal', label: 'codexWebSocket' }
+    ] as const
+  : [
+      { clientType: 'claude', icon: 'terminal', label: 'claudeCode' },
+      { clientType: 'gemini', icon: 'sparkles', label: 'geminiCli' }
+    ] as const)
 let abortController: AbortController | null = null
 
 // Get the currently selected key for group change
@@ -2098,14 +2099,14 @@ const resetRateLimitUsage = async () => {
 const importToCcswitch = (row: ApiKey) => {
   const platform = row.group?.platform || 'anthropic'
 
-  // For antigravity platform, show client selection dialog
   if (platform === 'antigravity') {
     pendingCcsRow.value = row
     showCcsClientSelect.value = true
     return
   }
 
-  // 支持 /v1/messages 派发的平台：开了派发就先问协议，否则直接按 Codex（OpenAI 协议）导入。
+  // 支持 /v1/messages 派发的平台：开了派发就先问协议；
+  // 否则 openai 弹出 Codex 传输方式选择（HTTP / WebSocket），国产平台直接按 Codex（OpenAI 协议）导入。
   // 平台集与 views/admin/groupsMessagesDispatch.ts 的 MESSAGES_DISPATCH_PLATFORMS 对齐
   // （composite 不在此列：它没有单一上游协议，走 default 的 Anthropic 导出）。
   if (
@@ -2118,6 +2119,11 @@ const importToCcswitch = (row: ApiKey) => {
     if (row.group?.allow_messages_dispatch) {
       pendingCcsRow.value = row
       showCcsProtocolSelect.value = true
+      return
+    }
+    if (platform === 'openai') {
+      pendingCcsRow.value = row
+      showCcsClientSelect.value = true
       return
     }
     // Messages dispatch not enabled, import directly as Codex (OpenAI protocol)
@@ -2162,11 +2168,9 @@ const executeCcsImport = (row: ApiKey, clientType: CcSwitchClientType) => {
 }
 
 const handleCcsClientSelect = (clientType: CcSwitchClientType) => {
-  if (pendingCcsRow.value) {
-    executeCcsImport(pendingCcsRow.value, clientType)
-  }
-  showCcsClientSelect.value = false
-  pendingCcsRow.value = null
+  const row = pendingCcsRow.value
+  closeCcsClientSelect()
+  if (row) executeCcsImport(row, clientType)
 }
 
 const closeCcsClientSelect = () => {
