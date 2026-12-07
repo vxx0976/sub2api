@@ -1796,11 +1796,12 @@ func (s *BillingService) CacheStoragePricePerTokenHour(model string) float64 {
 // 兜底：剥掉 tag 的名字（如 gpt-oss:latest → gpt-oss）会被家族/OpenAI 末端
 // catch-all 猜成无关模型的价格，并让计费门禁误判为已定价。
 // GetModelPricingAt 按计价时刻 pricingAt 获取模型定价；pricingAt 为零值时等价于 GetModelPricing。
-func (s *BillingService) getModelPricingAt(model string, pricingAt time.Time) (*ModelPricing, error) {
-	return s.GetModelPricingAt(model, pricingAt)
+// GetModelPricingAt 按计价时刻 pricingAt 获取模型定价；pricingAt 为零值时等价于 GetModelPricing。
+func (s *BillingService) GetModelPricingAt(model string, pricingAt time.Time) (*ModelPricing, error) {
+	return s.getModelPricingAt(model, pricingAt)
 }
 
-func (s *BillingService) GetModelPricingAt(model string, pricingAt time.Time) (*ModelPricing, error) {
+func (s *BillingService) getModelPricingAt(model string, pricingAt time.Time) (*ModelPricing, error) {
 	if stripped, ok := normalizePricingModelNameForLookup(model); ok {
 		// 带 ":tag" 模型：先做字面确定性识别（保证 "foo:0" 与 bedrock "...-v1:0" 优先于剥后名），
 		// 再做剥 ":tag" 正价确定性识别（防止第一轮家族/OpenAI catch-all 在生产目录含 gpt-5.4 时把
