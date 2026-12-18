@@ -1461,15 +1461,27 @@ const pendingCcsRow = ref<ApiKey | null>(null)
 const showCcsClientSelect = ref(false)
 const showCcsProtocolSelect = ref(false)
 const selectingCodexTransport = computed(() => pendingCcsRow.value?.group?.platform === 'openai')
-const ccsClientOptions = computed(() => selectingCodexTransport.value
-  ? [
+const ccsClientOptions = computed(() => {
+  if (selectingCodexTransport.value) {
+    return [
       { clientType: 'codex-http', icon: 'terminal', label: 'codexHttp' },
       { clientType: 'codex-websocket', icon: 'terminal', label: 'codexWebSocket' }
     ] as const
-  : [
+  }
+  if (pendingCcsRow.value?.group?.platform === 'composite') {
+    // Composite Responses WebSocket only reaches OpenAI/Grok targets, so Codex
+    // is imported over HTTP (same as the composite Codex config in UseKeyModal).
+    return [
       { clientType: 'claude', icon: 'terminal', label: 'claudeCode' },
+      { clientType: 'codex-http', icon: 'terminal', label: 'codexHttp' },
       { clientType: 'gemini', icon: 'sparkles', label: 'geminiCli' }
-    ] as const)
+    ] as const
+  }
+  return [
+    { clientType: 'claude', icon: 'terminal', label: 'claudeCode' },
+    { clientType: 'gemini', icon: 'sparkles', label: 'geminiCli' }
+  ] as const
+})
 let abortController: AbortController | null = null
 
 // Get the currently selected key for group change
@@ -2099,7 +2111,7 @@ const resetRateLimitUsage = async () => {
 const importToCcswitch = (row: ApiKey) => {
   const platform = row.group?.platform || 'anthropic'
 
-  if (platform === 'antigravity') {
+  if (platform === 'antigravity' || platform === 'composite') {
     pendingCcsRow.value = row
     showCcsClientSelect.value = true
     return
@@ -2108,7 +2120,7 @@ const importToCcswitch = (row: ApiKey) => {
   // 支持 /v1/messages 派发的平台：开了派发就先问协议；
   // 否则 openai 弹出 Codex 传输方式选择（HTTP / WebSocket），国产平台直接按 Codex（OpenAI 协议）导入。
   // 平台集与 views/admin/groupsMessagesDispatch.ts 的 MESSAGES_DISPATCH_PLATFORMS 对齐
-  // （composite 不在此列：它没有单一上游协议，走 default 的 Anthropic 导出）。
+  // （composite 已在上方弹出客户端选择对话框：Claude / Codex HTTP / Gemini）。
   if (
     platform === 'openai' ||
     platform === 'deepseek' ||
