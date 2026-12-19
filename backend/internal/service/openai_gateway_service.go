@@ -14585,6 +14585,9 @@ func (s *OpenAIGatewayService) shouldFailoverOpenAIUpstreamResponse(account *Acc
 	if isOpenAIRequestBodyTooLargeError(statusCode, upstreamMsg, upstreamBody) {
 		return true
 	}
+	if isOpenAIRelayWAFBlocked400(account, statusCode, upstreamBody) {
+		return true
+	}
 	// A missing model is account/provider availability, not a malformed client
 	// request. Keep this unconditional exception inside the OpenAI-compatible
 	// gateway and require an eligible account so Anthropic/Gemini paths retain
@@ -14628,6 +14631,23 @@ func isOpenAICompatibleModelNotFoundBody(respBody []byte) bool {
 // is an account-specific missing-model response eligible for failover.
 func IsOpenAICompatibleModelNotFound400(respBody []byte) bool {
 	return isOpenAICompatibleModelNotFound400(respBody)
+}
+
+// isOpenAIRelayWAFBlocked400 识别中转 API Key 账号因上游 WAF 误拦截返回的 400
+// （例如 {"error":{"code":"waf_blocked","message":"请求已被上游防火墙拦截。","type":"invalid_request_error"}}）。
+// 该拦截属于中转侧对单条请求内容的误杀，既不是客户端协议错误，也不代表账号失效；
+// 仅对 API Key 账号生效，不处罚账号，直接换号重试。
+func isOpenAIRelayWAFBlocked400(account *Account, statusCode int, respBody []byte) bool {
+	if account == nil || account.Type != AccountTypeAPIKey || statusCode != http.StatusBadRequest {
+		return false
+	}
+	return IsOpenAIRelayWAFBlocked400Body(respBody)
+}
+
+// IsOpenAIRelayWAFBlocked400Body reports whether a 400 response body indicates
+// an upstream relay WAF block (error.code == "waf_blocked").
+func IsOpenAIRelayWAFBlocked400Body(respBody []byte) bool {
+	return strings.EqualFold(strings.TrimSpace(extractUpstreamErrorCode(respBody)), "waf_blocked")
 }
 
 // OpenAIRequestBodyTooLargeClientMessage is the fixed downstream message used

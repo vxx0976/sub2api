@@ -4351,6 +4351,15 @@ func (h *OpenAIGatewayHandler) handleFailoverExhausted(c *gin.Context, failoverE
 		service.WriteOpenAIUpstreamClientError(c, statusCode, responseBody, upstreamMsg)
 		return
 	}
+	if statusCode == http.StatusBadRequest && service.IsOpenAIRelayWAFBlocked400Body(responseBody) {
+		upstreamMsg := service.SanitizeUpstreamErrorMessage(service.ExtractUpstreamErrorMessage(responseBody))
+		if upstreamMsg == "" {
+			upstreamMsg = "Upstream firewall blocked the request"
+		}
+		service.SetOpsUpstreamError(c, statusCode, upstreamMsg, "")
+		h.handleStreamingAwareErrorWithCode(c, http.StatusBadRequest, "invalid_request_error", "waf_blocked", upstreamMsg, streamStarted, false)
+		return
+	}
 	if service.IsOpenAISilentRefusalErrorBody(responseBody) {
 		service.SetOpsUpstreamError(c, statusCode, service.OpenAISilentRefusalClientMessage(), "")
 		h.handleStreamingAwareError(c, http.StatusBadGateway, "upstream_error", service.OpenAISilentRefusalClientMessage(), streamStarted)
