@@ -7955,6 +7955,7 @@ func normalizeGPT63ResponsesRequest(body []byte, model string) ([]byte, error) {
 	if openai.GPT63ModelID(model) == "" {
 		return body, nil
 	}
+	body = normalizeGPT61SolCompatRequestBody(body, model)
 	if err := validateGPT61RawEffort(body, model); err != nil {
 		return body, err
 	}
@@ -9533,11 +9534,12 @@ func usesLegacyOpenAIMaxEffort(model string) bool {
 	}
 }
 
-// normalizeGPT61SolCompatRequestBody runs after model mapping: gpt-6.1-sol has no
-// disabled-reasoning mode, so none/minimal efforts and thinking.type=disabled fall
-// back to its default medium instead of failing the request.
+// normalizeGPT61SolCompatRequestBody runs after model mapping: gpt-6.1-sol and
+// gpt-6.3-* have no disabled-reasoning mode, so none/minimal efforts and
+// thinking.type=disabled fall back to a supported effort (medium for
+// gpt-6.1-sol, high for gpt-6.3-*) instead of failing the request.
 func normalizeGPT61SolCompatRequestBody(body []byte, model string) []byte {
-	if !openai.IsGPT61SolModelSpelling(model) {
+	if !openai.IsGPT61SolModelSpelling(model) && openai.GPT63ModelID(model) == "" {
 		return body
 	}
 	for _, path := range []string{"reasoning.effort", "reasoning_effort", "output_config.effort"} {

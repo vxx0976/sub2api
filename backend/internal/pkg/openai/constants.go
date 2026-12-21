@@ -360,15 +360,21 @@ func RequiresResponsesForToolCalls(model string) bool {
 	return GPT63ModelID(model) != "" || GPT62ModelID(model) != "" || IsGPT61SolModelSpelling(model) || IsGPT61TerraModelSpelling(model)
 }
 
-// CoerceGPT61SolReasoningEffort maps the disabled-reasoning efforts that
-// gpt-6.1-sol does not offer (none/minimal) to its default medium. Clients such
-// as Claude Code send disabled thinking for side requests; rejecting them broke
-// otherwise valid traffic. Other models and efforts pass through unchanged.
+// CoerceGPT61SolReasoningEffort maps disabled-reasoning efforts (none/minimal)
+// to a supported fallback on models that do not offer disabled reasoning:
+//   - gpt-6.1-sol -> medium (its default)
+//   - gpt-6.3-*   -> high (for clients such as WorkBuddy/Claude Code that send
+//     reasoning_effort="none")
+//
+// Other models and efforts pass through unchanged.
 func CoerceGPT61SolReasoningEffort(model, effort string) string {
-	if IsGPT61SolModelSpelling(model) {
-		switch strings.ToLower(strings.TrimSpace(effort)) {
-		case "none", "minimal":
+	switch strings.ToLower(strings.TrimSpace(effort)) {
+	case "none", "minimal":
+		if IsGPT61SolModelSpelling(model) {
 			return "medium"
+		}
+		if GPT63ModelID(model) != "" {
+			return "high"
 		}
 	}
 	return effort
