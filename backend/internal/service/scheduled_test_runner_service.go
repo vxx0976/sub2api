@@ -14,7 +14,13 @@ import (
 
 const scheduledTestDefaultMaxWorkers = 10
 
+const (
+// Bounded above runDuePlans' 5-minute context so a crashed holder expires cleanly.
+)
+
 // ScheduledTestRunnerService periodically scans due test plans and executes them.
+const scheduledTestRunnerLeaderLockKey = "leader:scheduled_test_runner"
+
 type ScheduledTestRunnerService struct {
 	planRepo       ScheduledTestPlanRepository
 	scheduledSvc   *ScheduledTestService
@@ -49,8 +55,8 @@ func NewScheduledTestRunnerService(
 	}
 }
 
-// SetLeaderLock injects the leader-lock cache and DB used to elect a single
-// instance for the periodic job. When both are nil the job runs ungated.
+// SetLeaderLock injects cross-instance mutual exclusion so blue/green workers
+// or multi-replica deployments never execute the same due test plan twice.
 func (s *ScheduledTestRunnerService) SetLeaderLock(lockCache LeaderLockCache, db *sql.DB) {
 	if s == nil {
 		return
@@ -104,13 +110,16 @@ func (s *ScheduledTestRunnerService) Stop() {
 func (s *ScheduledTestRunnerService) runScheduled() {
 	// Delay 10s so execution lands at ~:10 of each minute instead of :00.
 	time.Sleep(10 * time.Second)
+	s.runDuePlans()
+}
 
+func (s *ScheduledTestRunnerService) runDuePlans() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 
 	// TTL must exceed the ctx timeout above (worst-case runtime) so the lock does
 	// not expire mid-run and let a second instance re-execute the same due plans.
-	release, ok := tryAcquireSingletonLeaderLock(ctx, s.lockCache, s.db, "leader:scheduled_test_runner", s.instanceID, 6*time.Minute)
+	release, ok := tryAcquireSingletonLeaderLock(ctx, s.lockCache, s.db, scheduledTestRunnerLeaderLockKey, s.instanceID, 6*time.Minute)
 	if !ok {
 		return
 	}

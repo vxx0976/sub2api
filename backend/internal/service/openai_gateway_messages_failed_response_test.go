@@ -48,7 +48,8 @@ func TestForwardAsAnthropic_BufferedResponseFailed_ReturnsError(t *testing.T) {
 
 	require.Error(t, err, "non-cyber response.failed must return an error, not swallow as 200")
 	require.Contains(t, err.Error(), "upstream response failed")
-	require.Equal(t, http.StatusBadGateway, rec.Code, "should write 502 for non-failover failed response")
+	require.Equal(t, http.StatusBadRequest, rec.Code, "deterministic client invalid_request_error should write 400")
+	require.True(t, IsOpsRequestScopedError(c))
 }
 
 func TestForwardAsAnthropic_StreamingResponseFailed_ReturnsError(t *testing.T) {
@@ -262,7 +263,7 @@ func TestForwardAsAnthropic_StreamingGenericNonFailoverErrorStays502(t *testing.
 	upstream := &httpUpstreamRecorder{resp: &http.Response{
 		StatusCode: http.StatusOK,
 		Header:     http.Header{"Content-Type": []string{"text/event-stream"}},
-		Body:       io.NopCloser(strings.NewReader(buildResponsesFailedSSEStream("invalid_request_error", "Content policy violation"))),
+		Body:       io.NopCloser(strings.NewReader(buildResponsesFailedSSEStream("upstream_policy_block", "request is not allowed by upstream gateway"))),
 	}}
 	svc := &OpenAIGatewayService{
 		cfg:          rawChatCompletionsTestConfig(),
