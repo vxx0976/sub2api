@@ -1477,6 +1477,13 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 	if legacyIngressChanged {
 		body = legacyIngressBody
 	}
+	if account.IsOpenAI() {
+		cleaned, _, cleanErr := dropOpenAIPlaceholderTools(body)
+		if cleanErr != nil {
+			return nil, cleanErr
+		}
+		body = cleaned
+	}
 	// 在分流到 passthrough / Codex transform / 原生 ChatCompletions 之前统一修正
 	// 显式为 null 的工具 Schema type，否则 upstream 的 400 会被归一成可重试的 502，
 	// 同一份坏定义在账号池里反复重放。
@@ -3235,7 +3242,6 @@ func (s *OpenAIGatewayService) forwardOpenAIPassthrough(
 	startTime time.Time,
 ) (*OpenAIForwardResult, error) {
 	requestedModel := reqModel
-	upstreamPassthroughModel := ""
 	if isOpenAIResponsesCompactPath(c) {
 		compactMappedModel := s.resolveOpenAICompactFallbackModel(account, reqModel)
 		if compactMappedModel != "" && compactMappedModel != reqModel {
@@ -3244,7 +3250,6 @@ func (s *OpenAIGatewayService) forwardOpenAIPassthrough(
 				return nil, fmt.Errorf("set compact passthrough model: %w", setErr)
 			}
 			body = nextBody
-			upstreamPassthroughModel = compactMappedModel
 			attemptImageIntentInvalidated = true
 		}
 	}
@@ -3474,13 +3479,16 @@ func (s *OpenAIGatewayService) forwardOpenAIPassthrough(
 	var usage *OpenAIUsage
 	var firstTokenMs *int
 	responseID := ""
+	upstreamPassthroughModel := ""
 	imageCount := 0
 	var imageOutputSizes []string
 	for {
 		actualModel := strings.TrimSpace(gjson.GetBytes(body, "model").String())
 		if actualModel == "" {
-			actualModel = reqModel
+			actualModel = strings.TrimSpace(reqModel)
 		}
+		upstreamPassthroughModel = actualModel
+		beginUpstreamResponseModelObservation(c)
 		SetOpsUpstreamModel(c, actualModel)
 		upstreamCtx, releaseUpstreamCtx := detachUpstreamContext(ctx)
 		syncOpenAIResponsesInstructionsEcho(c, body)
@@ -3526,7 +3534,6 @@ func (s *OpenAIGatewayService) forwardOpenAIPassthrough(
 				s.appendOpenAICompactFallbackRetryOps(c, account, resp, probeBody, upstreamMsg, true)
 				fromModel := strings.TrimSpace(gjson.GetBytes(body, "model").String())
 				body = retryBody
-				upstreamPassthroughModel = fallbackModel
 				compactModelFallbackRetried = true
 				SetOpsUpstreamModel(c, fallbackModel)
 				logger.LegacyPrintf(
@@ -3564,11 +3571,10 @@ func (s *OpenAIGatewayService) forwardOpenAIPassthrough(
 		if reqStream {
 			result, handleErr := s.handleStreamingResponsePassthrough(ctx, resp, c, account, startTime, reqModel, actualModel)
 			if handleErr != nil {
-				if retryBody, fallbackModel, retry := s.applyOpenAIPassthroughCompactFallbackFromSignal(
+				if retryBody, _, retry := s.applyOpenAIPassthroughCompactFallbackFromSignal(
 					c, account, requestedModel, body, handleErr, compactModelFallbackRetried, resp,
 				); retry {
 					body = retryBody
-					upstreamPassthroughModel = fallbackModel
 					compactModelFallbackRetried = true
 					continue
 				}
@@ -3591,11 +3597,10 @@ func (s *OpenAIGatewayService) forwardOpenAIPassthrough(
 		} else {
 			result, handleErr := s.handleNonStreamingResponsePassthrough(ctx, resp, c, account, reqModel, actualModel)
 			if handleErr != nil {
-				if retryBody, fallbackModel, retry := s.applyOpenAIPassthroughCompactFallbackFromSignal(
+				if retryBody, _, retry := s.applyOpenAIPassthroughCompactFallbackFromSignal(
 					c, account, requestedModel, body, handleErr, compactModelFallbackRetried, resp,
 				); retry {
 					body = retryBody
-					upstreamPassthroughModel = fallbackModel
 					compactModelFallbackRetried = true
 					continue
 				}
@@ -6829,6 +6834,57 @@ func normalizeOpenAICompactRequestBody(body []byte) ([]byte, bool, error) {
 	return normalized, true, nil
 }
 
+func isOpenAIPlaceholderToolType(name string) bool {
+	name = strings.TrimSpace(name)
+	return name == "" || strings.EqualFold(name, "none") || strings.EqualFold(name, "null")
+}
+
+// Some clients emit placeholder entries alongside real tools. Limit cleanup
+// to explicit top-level declarations. In particular, tool_choice:"none" is
+// meaningful, and a tool without a type may still be a legacy definition.
+func dropOpenAIPlaceholderTools(body []byte) ([]byte, bool, error) {
+	if !bytes.Contains(body, []byte(`"tools"`)) && !JSONMayEscapePlainASCII(body) {
+		return body, false, nil
+	}
+	tools := parseRawJSONView(body).Get("tools")
+	if !tools.IsArray() {
+		return body, false, nil
+	}
+	isPlaceholder := func(tool gjson.Result) bool {
+		if tool.Type == gjson.Null {
+			return true
+		}
+		kind := tool.Get("type")
+		return (kind.Type == gjson.Null && kind.Exists()) ||
+			(kind.Type == gjson.String && isOpenAIPlaceholderToolType(kind.Str))
+	}
+	// Do not allocate a replacement or re-encode a normal payload.
+	found := false
+	tools.ForEach(func(_, tool gjson.Result) bool {
+		found = isPlaceholder(tool)
+		return !found
+	})
+	if !found {
+		return body, false, nil
+	}
+	kept := make([]byte, 0, len(tools.Raw))
+	kept = append(kept, '[')
+	tools.ForEach(func(_, tool gjson.Result) bool {
+		if !isPlaceholder(tool) {
+			if len(kept) > 1 {
+				kept = append(kept, ',')
+			}
+			kept = append(kept, tool.Raw...)
+		}
+		return true
+	})
+	out, err := sjson.SetRawBytes(body, "tools", append(kept, ']'))
+	if err != nil {
+		return body, false, fmt.Errorf("remove placeholder Responses tools: %w", err)
+	}
+	return out, true, nil
+}
+
 func normalizeOpenAIParallelToolCallsWithoutTools(body []byte, responsesLite bool) ([]byte, bool, error) {
 	if responsesLite {
 		return body, false, nil
@@ -8284,6 +8340,12 @@ func normalizeOpenAIResponsesCompatibilityBodyWithOptions(body []byte, account *
 		if err != nil {
 			return body, false, err
 		}
+	}
+	if next, dropped, err := dropOpenAIPlaceholderTools(normalized); err != nil {
+		return body, false, err
+	} else if dropped {
+		normalized = next
+		changed = true
 	}
 	if next, normalizedReasoningContent, err := normalizeOpenAIResponsesReasoningContentReplay(normalized); err != nil {
 		return body, false, err

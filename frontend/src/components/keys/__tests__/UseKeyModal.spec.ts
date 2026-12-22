@@ -779,10 +779,10 @@ describe('UseKeyModal', () => {
   // tests are unreachable through the UI here (the anthropic/default tab list is
   // "Claude Code + Codex" only). Instead of deleting upstream's model assertions we adapt
   // them to call generateOpenCodeConfig() directly through the component instance, keeping
-  // every upstream expectation (this round: claude-fable-5-2 / claude-mythos-5-2 and the
-  // antigravity "no 5.2 models" negative checks).
+  // every upstream expectation (claude-opus-5-6 / claude-sonnet-5-6, claude-fable-5-2 /
+  // claude-mythos-5-2, and the antigravity "no 5.2 models" negative checks).
 
-  it('exports Claude 5.5 models on the Anthropic provider with adaptive defaults', async () => {
+  it('exports Claude 5.5 and 5.6 models on the Anthropic provider with adaptive defaults', async () => {
     // NOTE(fork): no OpenCode tab on the anthropic platform in this fork, so exercise the
     // generator directly instead of clicking an unreachable `keys.useKeyModal.cliTabs.opencode`.
     const wrapper = mount(UseKeyModal, {
@@ -794,6 +794,11 @@ describe('UseKeyModal', () => {
     }).generateOpenCodeConfig
     const models = JSON.parse(generate('anthropic', 'https://example.com/v1', 'sk-test').content)
       .provider.anthropic.models
+    for (const id of ['claude-opus-5-6', 'claude-sonnet-5-6']) {
+      expect(models[id].limit).toEqual({ context: 1000000, output: 128000 })
+      expect(models[id].options).toEqual({ thinking: { type: 'adaptive' }, effort: 'medium' })
+      expect(Object.keys(models[id].variants)).toEqual(['low', 'medium', 'high', 'xhigh', 'max'])
+    }
     expect(models['claude-opus-5-5'].limit).toEqual({ context: 1000000, output: 128000 })
     expect(models['claude-opus-5-5'].options).toEqual({ thinking: { type: 'adaptive' }, effort: 'medium' })
     expect(models['claude-opus-5-5'].variants.xhigh.effort).toBe('xhigh')
