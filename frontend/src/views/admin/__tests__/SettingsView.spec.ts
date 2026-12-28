@@ -93,6 +93,7 @@ vi.mock("@/api", () => ({
       updateRateLimit429CooldownSettings,
       getPanelRateLimitSettings,
       updatePanelRateLimitSettings,
+      getAnnouncements: vi.fn().mockResolvedValue([]),
       getStreamTimeoutSettings,
       getRectifierSettings,
       getBetaPolicySettings,
@@ -103,6 +104,11 @@ vi.mock("@/api", () => ({
       updateUpstreamBillingProbeSettings,
       getOllamaCloudUsageSettings,
       updateOllamaCloudUsageSettings,
+      getOpenCodeGoUsageSettings: vi.fn().mockResolvedValue({
+        enabled: false,
+        interval_minutes: 60,
+        debounce_minutes: 1,
+      }),
     },
     groups: {
       getAll: getGroups,
@@ -143,6 +149,17 @@ vi.mock("@/composables/useClipboard", () => ({
 
 vi.mock("@/utils/apiError", () => ({
   extractApiErrorMessage: () => "error",
+}));
+
+vi.mock("@/api/admin/translation", () => ({
+  getConfig: vi.fn().mockResolvedValue({
+    base_url: "",
+    model: "",
+    timeout_ms: 30000,
+    has_api_key: false,
+  }),
+  updateConfig: vi.fn().mockResolvedValue({}),
+  translate: vi.fn().mockResolvedValue({ translations: [] }),
 }));
 
 vi.mock("vue-i18n", async () => {
@@ -396,6 +413,7 @@ const baseSettingsResponse = {
   custom_menu_items: [],
   custom_endpoints: [],
   frontend_url: "",
+  frontend_url_allowlist: [],
   smtp_host: "",
   smtp_port: 587,
   smtp_username: "",
@@ -565,6 +583,8 @@ function mountView() {
         ProxySelector: true,
         ImageUpload: ImageUploadStub,
         BackupSettings: true,
+        AliMPayConfigCard: true,
+        UsdtConfigCard: true,
       },
     },
   });
@@ -1148,6 +1168,56 @@ describe("admin SettingsView payment visible method controls", () => {
       expect.objectContaining({
         api_key_acl_trust_forwarded_ip: true,
         forwarded_client_ip_headers: ["Cf-Connecting-Ip", "X-Client-Ip"],
+      }),
+    );
+  });
+
+  it("loads, validates, and saves frontend_url_allowlist under password reset settings", async () => {
+    getSettings.mockResolvedValueOnce({
+      ...baseSettingsResponse,
+      email_verify_enabled: true,
+      password_reset_enabled: true,
+      frontend_url: "https://main.example.com",
+      frontend_url_allowlist: [
+        "https://mirror.example.com",
+        "https://alt.example.com/portal",
+      ],
+    });
+    const wrapper = mountView();
+
+    await flushPromises();
+    await openSecurityTab(wrapper);
+
+    const textarea = wrapper.get('[data-testid="frontend-url-allowlist-input"]');
+    expect((textarea.element as HTMLTextAreaElement).value).toBe(
+      "https://mirror.example.com\nhttps://alt.example.com/portal",
+    );
+
+    // Invalid entry blocks submit and surfaces an error
+    showError.mockClear();
+    updateSettings.mockClear();
+    await textarea.setValue("https://mirror.example.com\nhttps://user:pass@evil.example.com");
+    await wrapper.find("form").trigger("submit.prevent");
+    await flushPromises();
+    expect(showError).toHaveBeenCalledTimes(1);
+    expect(updateSettings).not.toHaveBeenCalled();
+
+    // Valid entries trim trailing slashes, skip blank lines, and deduplicate
+    showError.mockClear();
+    await textarea.setValue(
+      "  https://mirror.example.com/ \n\nhttps://mirror.example.com\nhttps://new.example.com:8443/sub/\n",
+    );
+    await wrapper.find("form").trigger("submit.prevent");
+    await flushPromises();
+
+    expect(showError).not.toHaveBeenCalled();
+    expect(updateSettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        frontend_url: "https://main.example.com",
+        frontend_url_allowlist: [
+          "https://mirror.example.com",
+          "https://new.example.com:8443/sub",
+        ],
       }),
     );
   });

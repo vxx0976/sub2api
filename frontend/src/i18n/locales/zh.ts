@@ -99,6 +99,10 @@ export default {
         "label": "消耗 OpenAI 重置次数恢复额度",
         "category": "OpenAI"
       },
+      "claude_dresets_dread": {
+        "label": "查询 Claude 剩余重置次数（不消耗）",
+        "category": "Claude"
+      },
       "openai_dreferrals_dread": {
         "label": "查询 OpenAI 邀请资格与次数",
         "category": "OpenAI"
@@ -3939,6 +3943,11 @@ export default {
         searchPricePer1k: '搜索每千次价格（USD）',
         pricePlaceholder: '可选'
       },
+      geminiGroundingPricing: {
+        title: 'Gemini Google Search 搜索定价',
+        description: '为 Gemini 3 及以上原生文本响应中返回的去重 Google Search 查询叠加费用。留空或填 0 可关闭这项收费。',
+        price: '每千条搜索查询价格（USD）'
+      },
       modelPricing: {
         title: '分组逐模型定价',
         description: '匹配模型后覆盖渠道和内置价格。长上下文阶梯沿用官方/预设价卡，无需再手填区间。音频可用按次层级配置 realtime、tts、stt。',
@@ -4654,8 +4663,8 @@ export default {
       emailOnHitHint: '开启后每次达到阈值都会向用户发送风控提醒邮件；自动封禁通知始终发送。',
       autoBan: '自动封禁用户',
       autoBanHint: '命中次数达到阈值后将禁用用户账号、刷新认证缓存并发送封禁通知邮件。',
-      cyberPolicyExcludeBan: 'cyber_policy / Safeguard 不计入封号次数',
-      cyberPolicyExcludeBanHint: '开启后，上游 cyber_policy 与 Claude Safeguard 拦截不再计入自动封号的违规次数：当次不判定封号，历史累计亦排除。风控日志与通知邮件照常。',
+      cyberPolicyExcludeBan: '上游安全拒绝 / 护栏策略不计入封号次数',
+      cyberPolicyExcludeBanHint: '开启后，上游网络安全策略（cyber_policy）、安全护栏（Claude Safeguard）与上游安全拒绝不再计入自动封号的违规次数：当次不判定封号，历史累计亦排除（生图安全拒绝始终仅留证不计入）。风控日志与通知邮件照常。',
       violationNotCounted: '未计入封号',
       banThreshold: '封禁触发次数',
       violationWindowHours: '累计窗口（小时）',
@@ -6307,7 +6316,7 @@ export default {
 	  autoPauseThresholdHint: '留空或填 0 表示使用全局默认阈值（在运维设置中配置）；填具体值则覆盖全局默认。达到阈值后仅在调度时跳过账号，不修改 schedulable。',
 	  autoPause5hDisabled: '禁用 5h 自动暂停',
 	  autoPause7dDisabled: '禁用 7d 自动暂停',
-	  autoPauseDisabledHint: '开启后该账号永不进入自动暂停（即使全局默认阈值已配置）。',
+	  autoPauseDisabledHint: '开启后该账号不会因对应的 5h/7d 用量窗口自动暂停（同时作用于平台自动停调阈值和 OpenAI 配额自动暂停）；其他限流或错误仍可能触发临时不可调度。',
 	  claudeResetCredits: {
 	    count: '次数',
 	    countTooltipLoad: '点击查询 Claude 剩余重置次数（只读，不会消耗）',
@@ -8790,6 +8799,10 @@ export default {
         frontendUrl: '前端地址',
         frontendUrlPlaceholder: 'https://example.com',
         frontendUrlHint: '用于生成邮件中的密码重置链接，例如 https://example.com',
+        frontendUrlAllowlist: '允许的前端地址白名单（多域名）',
+        frontendUrlAllowlistPlaceholder: 'https://mirror.example.com\nhttps://alt.example.com',
+        frontendUrlAllowlistHint: '可选，每行填写一个 http(s) URL。忘记密码请求的 Origin 精确匹配白名单中的某一项时，将使用该项配置地址生成重置链接，否则回退到默认前端地址。',
+        frontendUrlAllowlistInvalid: '无效的前端白名单地址：{url}。请填写不含认证信息、查询参数和锚点的完整 http(s) URL。',
         totp: '双因素认证 (2FA)',
         totpHint: '允许用户使用 Google Authenticator 等应用进行二次验证',
         totpKeyNotConfigured:

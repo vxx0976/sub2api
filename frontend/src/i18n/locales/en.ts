@@ -99,6 +99,10 @@ export default {
         "label": "Use an OpenAI reset to restore quota",
         "category": "OpenAI"
       },
+      "claude_dresets_dread": {
+        "label": "Read remaining Claude resets (never uses one)",
+        "category": "Claude"
+      },
       "openai_dreferrals_dread": {
         "label": "Read OpenAI referral eligibility and remaining invitations",
         "category": "OpenAI"
@@ -3944,6 +3948,11 @@ export default {
         searchPricePer1k: 'Search price per 1k calls (USD)',
         pricePlaceholder: 'optional'
       },
+      geminiGroundingPricing: {
+        title: 'Gemini Google Search Grounding',
+        description: 'Adds a fee for distinct Google Search queries returned by native Gemini 3 and newer text requests. Leave blank or enter zero to disable the fee.',
+        price: 'Price per 1,000 search queries (USD)'
+      },
       modelPricing: {
         title: 'Per-model group pricing',
         description: 'Overrides channel and built-in prices for matching models. Long-context tiers come from official presets — do not enter custom intervals. Use per-request tiers such as realtime, tts, and stt for audio.',
@@ -4657,8 +4666,8 @@ export default {
       emailOnHitHint: 'When enabled, send a risk-control email on every hit; auto-ban notices are always sent.',
       autoBan: 'Auto Ban User',
       autoBanHint: 'Disable the user, invalidate auth cache, and send a ban notice after the hit threshold is reached.',
-      cyberPolicyExcludeBan: 'Exclude Cyber Policy / Safeguard Hits from Ban Count',
-      cyberPolicyExcludeBanHint: 'When enabled, upstream cyber_policy and Claude Safeguard hits no longer count toward auto-ban violations: no ban judgment on the hit itself, and history rows are excluded from the rolling count. Logs and notice emails are unaffected.',
+      cyberPolicyExcludeBan: 'Exclude Upstream Safety / Safeguard Rejections from Ban Count',
+      cyberPolicyExcludeBanHint: 'When enabled, upstream rejections (cyber_policy, Claude Safeguard, and upstream safety rejections) no longer count toward auto-ban violations: no ban judgment on the hit itself, and history rows are excluded from the rolling count (image safety rejections remain log-only and are never counted). Logs and notice emails are unaffected.',
       violationNotCounted: 'Not counted',
       banThreshold: 'Ban Threshold',
       violationWindowHours: 'Count Window (hours)',
@@ -6196,7 +6205,7 @@ export default {
 	  autoPauseThresholdHint: 'Leave empty or set 0 to use the global default threshold (configured in Ops settings); set a value to override the global default. Reaching the threshold only skips the account during scheduling and does not modify schedulable.',
 	  autoPause5hDisabled: 'Disable 5h auto-pause',
 	  autoPause7dDisabled: 'Disable 7d auto-pause',
-	  autoPauseDisabledHint: 'When enabled, this account is never auto-paused (even if a global default threshold is configured).',
+	  autoPauseDisabledHint: 'When enabled, this account is not auto-paused by the corresponding 5h/7d usage window (applies to both the platform auto-pause threshold and OpenAI quota auto-pause); other rate limits or errors can still make it temporarily unschedulable.',
 	  claudeResetCredits: {
 	    count: 'Resets',
 	    countTooltipLoad: 'Check remaining Claude resets (read-only, never consumes one)',
@@ -8831,6 +8840,10 @@ export default {
         frontendUrl: 'Frontend URL',
         frontendUrlPlaceholder: 'https://example.com',
         frontendUrlHint: 'Used to generate password reset links in emails. Example: https://example.com',
+        frontendUrlAllowlist: 'Additional Frontend URLs (Allowlist)',
+        frontendUrlAllowlistPlaceholder: 'https://mirror.example.com\nhttps://alt.example.com',
+        frontendUrlAllowlistHint: 'Optional, one http(s) URL per line. When a password reset request Origin matches an allowlisted entry, that configured URL is used instead of the default Frontend URL.',
+        frontendUrlAllowlistInvalid: 'Invalid frontend allowlist URL: {url}. Use an absolute http(s) URL without userinfo, query string, or fragment.',
         totp: 'Two-Factor Authentication (2FA)',
         totpHint: 'Allow users to use authenticator apps like Google Authenticator',
         totpKeyNotConfigured:

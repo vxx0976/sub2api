@@ -135,6 +135,7 @@ WHERE ns.nspname = 'public'
 		"'1K'",
 		"'2K'",
 		"'4K'",
+		"'8K'",
 		"'mixed'",
 	)
 

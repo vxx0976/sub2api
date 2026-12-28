@@ -1047,7 +1047,7 @@ func (s *GatewayService) handleStreamingResponse(ctx context.Context, resp *http
 			}
 		}
 
-		if eventName == "error" {
+		if eventName == "error" || (eventName == "" && strings.HasPrefix(strings.TrimSpace(dataLine), "{") && strings.EqualFold(strings.TrimSpace(gjson.Get(dataLine, "type").String()), "error")) {
 			return nil, dataLine, nil, &sseStreamErrorEventError{RawData: dataLine}
 		}
 
@@ -1288,7 +1288,7 @@ func (s *GatewayService) handleStreamingResponse(ctx context.Context, resp *http
 	// emitEvent 每个事件只做一次 firstTokenMs/usage 记账，再按 toolNameRestorer 拆分写出。
 	emitEvent := func(outputBlocks []string, data string, usagePatch *sseUsagePatch) {
 		if data != "" {
-			if firstTokenMs == nil && data != "[DONE]" {
+			if firstTokenMs == nil && data != "[DONE]" && !anthropicStreamDataIsPing(data) {
 				ms := int(time.Since(startTime).Milliseconds())
 				firstTokenMs = &ms
 			}
