@@ -6869,6 +6869,8 @@ export default {
       startingTestForAccount: 'Начало теста для аккаунта: {name}',
       testAccountTypeLabel: 'Тип аккаунта: {type}',
       selectTestModel: 'Выберите модель для теста',
+      useCustomTestModel: 'Использовать модель',
+      emptyTestModelsHint: 'Upstream не вернул подходящих моделей для этого аккаунта. Вы можете ввести ID модели вручную для теста.',
       testModel: 'Тестовая модель',
       testPrompt: 'Запрос: «hi»',
       imagePromptLabel: 'Промпт для генерации',

@@ -129,6 +129,24 @@ func (r stubOpenAIAccountRepo) ListSchedulableByPlatforms(ctx context.Context, p
 	return result, nil
 }
 
+func (r stubOpenAIAccountRepo) ListModelAvailabilityCandidates(ctx context.Context, groupID *int64, platforms []string, includeGrouped bool) ([]Account, error) {
+	platformSet := make(map[string]struct{}, len(platforms))
+	for _, p := range platforms {
+		platformSet[p] = struct{}{}
+	}
+	var result []Account
+	for _, acc := range r.accounts {
+		if _, ok := platformSet[acc.Platform]; !ok {
+			continue
+		}
+		if acc.Status != StatusActive || !acc.Schedulable {
+			continue
+		}
+		result = append(result, acc)
+	}
+	return result, nil
+}
+
 func (r stubOpenAIAccountRepo) ListSchedulableByGroupIDAndPlatforms(ctx context.Context, groupID int64, platforms []string) ([]Account, error) {
 	return r.ListSchedulableByPlatforms(ctx, platforms)
 }
@@ -136,7 +154,6 @@ func (r stubOpenAIAccountRepo) ListSchedulableByGroupIDAndPlatforms(ctx context.
 func (r stubOpenAIAccountRepo) ListSchedulableUngroupedByPlatforms(ctx context.Context, platforms []string) ([]Account, error) {
 	return r.ListSchedulableByPlatforms(ctx, platforms)
 }
-
 func TestOpenAIGatewayService_ForwardAsAnthropic_CapacityShedReturnsRequestScopedFailoverWithoutCommit(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
